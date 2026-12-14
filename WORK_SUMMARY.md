@@ -196,3 +196,25 @@ Debug commands:
 - The local forks are ready to push; do not publish until the hardware verification and the desktop install are recorded.
 
 Direct next start: commit the `sound_mics` node, compile the new DTB with gmake, rebuild the hardware-check payload with `--kernel-dir`, record the DTB hash, then ask for the one fresh DFU to boot and verify.
+
+## 11. Update 2026-12-14 11:37 (steps 1-5 executed)
+
+- `brew install make` → GNU Make 4.4.1 at `/opt/homebrew/bin/gmake`.
+- Defconfig in a fresh output dir fails on macOS: `scripts/Kconfig.include` probes `ld --version` and Apple ld answers `ld: unknown options: --version`. Fix: `LD=/Users/256ms/.hermes/profiles/ble-tester/tools/arm-gcc/bin/arm-none-eabi-ld` (GNU ld 2.39) and compile in the existing `O=/Users/256ms/linux/.orchard-out/apple-16k/output`, which already has `.config`; only the DTB target then rebuilds.
+- linux a04bf7feb: `sound_mics` card committed.
+- New DTB `s8001-j127.dtb` 11:36, sha256 f63a7487707a77c200c5af12d6291e47c6325155366ca70f0a7ee9b71f5451b4; `strings` shows "iPad Pro Microphones". Staged over `kernel-j127-dtb/dtbs/s8001-j127.dtb` (was 6948b7fc…).
+- Payload rebuilt: `out/apple-16k/linux.bin` 11:37, sha256 a5969c92d6ee7d253ccd41f6affc7614d3c123f477fb6299337ed51628356a33, 20,500,724 B; `linux.bin.json` names f63a7487. orchard 121c0e29 updates TASKS.md J127-03/J127-05.
+- DFU test: `orchard dfu enter` restarted Orchard Linux into recovery mode by itself (no hands), then required the physical steps "Hold Home and Power ~10 s; let go of Power, keep Home ~10 s"; it timed out at 60 s and the device stayed in recovery. So the reboot is automatic but DFU entry is physical. User is re-entering DFU manually.
+- Next: with `orchard dfu status` = state 2 (dfuIDLE), `orchard run --no-build --checkra1n` boots this payload; then `orchard exec -- hardware-check`, pull `/run/hardware-check.txt` and `/run/dmesg.txt`. Proof expected: a capture PCM on "iPad Pro Microphones" (or the headset-mic card as fallback) and powervr/renderD128 at boot. Kernel log FAIL stays the DART false positive.
+
+## 12. Run 2 hardware-check 2026-12-14 12:55 (payload a5969c92 booted)
+
+The blocker was the cable; after it was fixed the payload booted in RAM (`orchard devices` mode linux/ram, product "Orchard hardware-check") and `orchard exec -- hardware-check` completed. Report `notes/j127-hardware-check-20261214-run2.txt` (c14138b1), dmesg `notes/j127-dmesg-20261214-run2.txt` (6dfaa41c).
+
+DTB proof: `/proc/device-tree/sound-mics` exists with `simple-audio-card,name` = "iPad Pro Microphones" - the new DTB f63a7487 booted, not the 10:36 one.
+
+PASS: GPU `powervr bound to 201000000.gpu, render node /dev/dri/renderD128`, firmware gfx-s8001.bin, runtime suspended (autosuspend 1000 ms) - the boot `exp_hw_support=1` path works (J127-04 DONE). Wi-Fi scan 12 networks (association still SKIP, no wpa_supplicant.conf). Bluetooth hci0 with BCM.apple,j127-MUR.hcd patch, no HCI timeout. Motion. Battery 82%, charging, 10 readings. Display/backlight.
+
+FAIL: Audio has no capture PCM. Cards are only Headphones and Speakers; dmesg: `s8000-mca ... already bound to card "iPad Pro Headphones"`, `asoc-simple-card sound-mics: ASoC: failed to instantiate card -19`, `-ENODEV: parse error`. Root cause found in the tree: `mca0` in `s8001.dtsi` is TX-only (`dmas = <&sio 0x28>`, `dma-names = "tx"`); `s8000-mca.c` zeroes the capture stream when `dma-names` lacks "rx". So the headphones card's Jack HS capture link cannot instantiate, and the separate `sound_mics` card cannot share the already-bound mca0. Fix: add the RX SmartIO endpoint to mca0 (`dmas = <&sio 0x28>, <&sio 0x29>; dma-names = "tx", "rx";`, as s800/t8010 use), keep capture on the Headphones card, and drop or rewire `sound_mics` so it no longer shares mca0.
+
+Next: patch mca0 RX, rebuild the DTB and payload, boot, verify `pcmC0D0c` (and ideally a real capture read) before J127-06 install. The Kernel log FAIL remains the benign DART line.
