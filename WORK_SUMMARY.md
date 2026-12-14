@@ -218,3 +218,14 @@ PASS: GPU `powervr bound to 201000000.gpu, render node /dev/dri/renderD128`, fir
 FAIL: Audio has no capture PCM. Cards are only Headphones and Speakers; dmesg: `s8000-mca ... already bound to card "iPad Pro Headphones"`, `asoc-simple-card sound-mics: ASoC: failed to instantiate card -19`, `-ENODEV: parse error`. Root cause found in the tree: `mca0` in `s8001.dtsi` is TX-only (`dmas = <&sio 0x28>`, `dma-names = "tx"`); `s8000-mca.c` zeroes the capture stream when `dma-names` lacks "rx". So the headphones card's Jack HS capture link cannot instantiate, and the separate `sound_mics` card cannot share the already-bound mca0. Fix: add the RX SmartIO endpoint to mca0 (`dmas = <&sio 0x28>, <&sio 0x29>; dma-names = "tx", "rx";`, as s800/t8010 use), keep capture on the Headphones card, and drop or rewire `sound_mics` so it no longer shares mca0.
 
 Next: patch mca0 RX, rebuild the DTB and payload, boot, verify `pcmC0D0c` (and ideally a real capture read) before J127-06 install. The Kernel log FAIL remains the benign DART line.
+
+## 13. Run 3 hardware-check 2026-12-14 13:03 (audio patch proven)
+
+linux 1a04fffb7 added the mca0 RX channel (`dmas = <&sio 0x28>, <&sio 0x29>; dma-names = "tx", "rx"`) and dropped the conflicting `sound_mics` card. DTB 91c90390 (decompile: mca0 tx/rx, no "iPad Pro Microphones", "Headset Mic" kept); payload 73795298 (13:02, 20,500,416 B) booted in 13.7 s by the checkra1n route.
+
+Full hardware-check PASS on every hardware line; the only FAIL is the DART kernel-log false positive:
+- Audio `[PASS] playback PCM: pcmC0D0p pcmC1D0p` and `[PASS] capture PCM: pcmC0D0c`; pcm0c id `s8000-mca-cs42l42 cs42l42-0`. The ASoC -19 is gone and no `sound-mics` node exists.
+- GPU bound at boot with renderD128, firmware, autosuspend; Wi-Fi scan 13 networks (association still SKIP); Bluetooth PASS; motion; battery 10 readings; display/backlight; storage/PCIe.
+- Report `notes/j127-hardware-check-20261214-run3.txt` (43181d4f), dmesg `notes/j127-dmesg-20261214-run3.txt` (30d41c9b).
+
+J127-02 and J127-05 are DONE. J127-03 has a capture PCM but the Jack HS route is not yet distinguished from a true built-in array, and no alsa-utils exists in the RAM image for a real capture read. Next is J127-06: storage layout (split keeps iPadOS; whole disk removes it and tethers every cold boot), install, launch, and the Wi-Fi association config the app needs.
