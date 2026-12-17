@@ -32,6 +32,11 @@ class WifiPasswordHold(unittest.TestCase):
         body = block(PANEL.read_text(), 'onPasswordSsidChanged:')
         self.assertRegex(body, re.compile(r'if \(passwordSsid === ""\) rebuildWifiRows\(\)'))
 
+    def test_a_scan_replaces_the_list_once_not_per_network(self):
+        text = PANEL.read_text()
+        self.assertIn('onWifiNetworkObjectsChanged: listChanged.start()', text)
+        self.assertIn('onWifiStateKeyChanged: listChanged.start()', text)
+
 
 class WifiSettingsPasswordHold(unittest.TestCase):
     """Settings → Wi-Fi: the same hold as the control center's (#273)."""
@@ -51,6 +56,10 @@ class WifiSettingsPasswordHold(unittest.TestCase):
     def test_the_page_starts_with_the_rows(self):
         body = block(SETTINGS.read_text(), 'Component.onCompleted:')
         self.assertIn('page.shownRows = page.rows', body)
+
+    def test_network_box_does_not_shadow_settings_box_rows(self):
+        body = block(SETTINGS.read_text(), 'component NetworkBox: SettingsBox')
+        self.assertNotRegex(body, re.compile(r'\bproperty\s+var\s+rows\b'))
 
 
 if __name__ == '__main__':

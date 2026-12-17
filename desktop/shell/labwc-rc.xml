@@ -57,7 +57,12 @@
     <keybind key="XF86AudioLowerVolume" allowWhenLocked="yes">
       <action name="Execute" command="/usr/bin/true" />
     </keybind>
-    <keybind key="XF86AudioMute" allowWhenLocked="yes">
+    <!-- The side switch holds its Mute key down for as long as it is on
+         silent. labwc repeats a held binding, which ran /usr/bin/true about
+         20 times a second for all that time, so this one acts on the
+         release: the press is still kept from the app, and nothing runs
+         while the key is down. -->
+    <keybind key="XF86AudioMute" allowWhenLocked="yes" onRelease="yes">
       <action name="Execute" command="/usr/bin/true" />
     </keybind>
     <!-- Power is omarchy-powerd's: it reads the key itself (docs/power-and-lock.md). -->
@@ -230,11 +235,20 @@
        (labwc/0014; the Home button runs the same). A device without a Home
        button has no other way to either, so it works over the on-screen
        keyboard too (its taps are left alone). omarchy-bottom-swipe is for when the overview cannot
-       open: it never opens the keyboard, which opens on its own for a text field. -->
+       open: it never opens the keyboard, which opens on its own for a text field.
+       The side-edge swipes (labwc/0022): in from the left edge is Back, in
+       from the right edge Forward, sent to the focused app as Alt+Left and
+       Alt+Right through the virtual keyboard (omarchy-wtype), the keys
+       Firefox, Qt (QKeySequence::Back/Forward) and GTK apps take for them;
+       omarchy-wtype has no pointer, so it cannot send the mouse's Back and
+       Forward buttons. sideSwipeIgnoreAppIds would leave the edges to apps
+       that draw their own Back transition; none of ours does yet. -->
   <touch mouseEmulation="no"
     bottomSwipeCommand="omarchy-bottom-swipe"
     bottomSwipeOverview="yes"
-    bottomSwipeIgnoreNamespace="omarchy-notification-center,omarchy-control-center,omarchy-dock-apps" />
+    bottomSwipeIgnoreNamespace="omarchy-notification-center,omarchy-control-center,omarchy-dock-apps"
+    leftSwipeCommand="/usr/libexec/omarchy-wtype -M alt -k Left -m alt"
+    rightSwipeCommand="/usr/libexec/omarchy-wtype -M alt -k Right -m alt" />
   <snapping>
     <!-- Keep titlebar double-click maximize; top-edge dragging tiles upward. -->
     <topMaximize>no</topMaximize>

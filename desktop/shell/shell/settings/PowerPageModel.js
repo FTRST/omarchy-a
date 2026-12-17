@@ -212,6 +212,56 @@ function enqueueCommand(pendingCmds, argv) {
   return next
 }
 
+// `omarchy-battery-limit status --shell`: one "key<TAB>value" a line. What
+// Settings > Power > Battery shows: each row only where the battery has its
+// control, the box only where it has one of them.
+function parseBatteryStatus(text) {
+  var v = {}
+  String(text || "").split("\n").forEach(function(line) {
+    var tab = line.indexOf("\t")
+    if (tab > 0) v[line.slice(0, tab)] = line.slice(tab + 1).trim()
+  })
+  var end = parseInt(v.end, 10)
+  return {
+    limitSupported: v.supported === "1",
+    adapterSupported: v.adapter_supported === "1",
+    limit: v.state === "on" || v.state === "once",
+    topUp: v.state === "once",
+    end: isNaN(end) ? 80 : end,
+    adapterOnly: v.adapter_only === "on",
+    plugged: v.plugged === "1",
+    holding: v.holding === "1"
+  }
+}
+
+// The charge limit's slider: 10 to 100 % in steps of 5. Below 30 % the page
+// warns that little charge is left if the power goes out.
+var CHARGE_END_MIN = 10
+var CHARGE_END_MAX = 100
+var CHARGE_END_STEP = 5
+var CHARGE_END_LOW = 30
+
+function chargeEndLevel(end) {
+  return intToSlider(end, CHARGE_END_MIN, CHARGE_END_MAX)
+}
+
+function chargeEndAt(level) {
+  return sliderToInt(level, CHARGE_END_MIN, CHARGE_END_MAX, CHARGE_END_STEP)
+}
+
+function chargeEndLow(end) {
+  return Number(end) < CHARGE_END_LOW
+}
+
+// The omarchy-battery-limit command a switch (or, for "end", the slider) runs.
+function batteryCommand(key, on) {
+  if (key === "end") return ["omarchy-battery-limit", "set", String(on)]
+  if (key === "limit") return ["omarchy-battery-limit", on ? "on" : "off"]
+  if (key === "topUp") return ["omarchy-battery-limit", on ? "once" : "on"]
+  if (key === "adapterOnly") return ["omarchy-battery-limit", "adapter-only", on ? "on" : "off"]
+  return null
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     PROFILE_ORDER: PROFILE_ORDER,
@@ -235,6 +285,11 @@ if (typeof module !== "undefined") {
     intToSlider: intToSlider,
     applyCommandToConfig: applyCommandToConfig,
     deriveConfig: deriveConfig,
-    enqueueCommand: enqueueCommand
+    enqueueCommand: enqueueCommand,
+    parseBatteryStatus: parseBatteryStatus,
+    chargeEndLevel: chargeEndLevel,
+    chargeEndAt: chargeEndAt,
+    chargeEndLow: chargeEndLow,
+    batteryCommand: batteryCommand
   }
 }

@@ -28,6 +28,7 @@ HELPERS = {'usr/libexec/xr-hapticsd': 'Taptic Engine force-feedback bridge',
            'usr/share/omarchy/bin/omarchy-keyboard': 'on-screen keyboard controller',
            'usr/libexec/arch-ipad-rotate-output': 'screen rotation daemon',
            'usr/libexec/arch-ipad-auto-brightness': 'ambient-light auto-brightness daemon',
+           'usr/libexec/omarchy-nightlight': 'night light helper',
            'usr/libexec/omarchy-desktop-ready': 'desktop readiness helper',
            'usr/share/omarchy/bin/omarchy-rotation-lock': 'rotation lock helper',
            'usr/share/omarchy/bin/omarchy-launcher-recent-files': 'launcher recent files helper',
@@ -155,6 +156,10 @@ def audit(manifest, orchard=None):
             (True, '/usr/lib/systemd/system/omarchy-powerd.service') or
             'usr/lib/systemd/system/omarchy-powerd.service' not in hashes):
         raise ValueError('Power, lock and sleep have no owner: omarchy-powerd is not enabled')
+    if 'usr/lib/systemd/system/orchard-buttons.service.d/omarchy.conf' not in hashes:
+        raise ValueError('Two owners of the buttons: orchard-buttons would start beside omarchy-powerd')
+    if 'usr/lib/systemd/system/orchard-keyboard.service.d/omarchy.conf' not in hashes:
+        raise ValueError("Two on-screen keyboards: orchard's console keyboard would start under the desktop")
     if (links.get('etc/systemd/system/multi-user.target.wants/omarchy-powerprofilesd.service') !=
             (True, '/usr/lib/systemd/system/omarchy-powerprofilesd.service') or
             'usr/lib/systemd/system/omarchy-powerprofilesd.service' not in hashes):

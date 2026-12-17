@@ -14,9 +14,155 @@ release is checked here and released on by hand.
 
 ## Unreleased
 
+- Updates and package installs right after a fresh install no longer fail
+  with `signature from "OrchardLinux packages" is unknown trust`. The
+  first-boot setup of the package keyring could still be running when the
+  automatic move to the edge channel, Update, Update Firmware or an install
+  from the menu started pacman. Each now waits for that setup to finish
+  first, and the setup no longer runs only when the processor is otherwise
+  idle, so a busy desktop cannot hold it back. Should the Orchard package
+  key be left untrusted all the same, the next update or install trusts it
+  again before pacman runs.
+
+- iPad Pro 2 (10.5- and 12.9-inch): stereo on the four speakers follows the
+  screen again. With current PipeWire the speaker routing was skipped: sound
+  came from two speakers only, unturned. The speakers now appear as one
+  output, "Speakers", whose volume starts at 50% once after the update.
+  Settings' Sound page also leaves out the outputs and inputs a platform's
+  audio hints replace, as the control center already did.
+
+- The side switch on silent no longer keeps the processor busy. The switch
+  holds its Mute key down for as long as it is on silent, and the compositor
+  repeated the key's binding, starting a program about 20 times a second for
+  all that time. On an iPad mini 1 that took about 15% of the processor
+  from an idle desktop; existing tablets get the fix with their next update
+  and login.
+
+- The battery's charge limit can be set: with Charge limit on in Settings →
+  Power → Battery, a slider under it chooses where charging stops, from
+  10 % to 100 % in steps of 5 % (80 % stays the default, and the choice is
+  kept across restarts). Below 30 % a line under it warns that a low limit
+  leaves little charge if the power goes out. `omarchy-battery-limit set 60`
+  does the same from a terminal. On every device that shows Charge limit.
+
+- A pen on the screen (an Apple Pencil or a Logitech Crayon, where the
+  kernel reports it as a pen device) now follows the screen when it
+  rotates, like touch: in landscape its taps and strokes land under the
+  tip instead of off to the side.
+
+- About (fastfetch) names the system "Omarchy A" with its version, and
+  shows the update channel (stable or edge) below it, as upstream Omarchy
+  shows its version and channel. It no longer says "Omarchy for iPad ·
+  Community Preview" or "iPad hardware demo", which it showed on every
+  device, iPhones included; existing systems get the new lines with their
+  next update.
+
+- The agents panel checks usage two providers at a time and uses the
+  efficiency cores where available. This keeps its periodic refresh from
+  occupying all the fast cores while the desktop is idle.
+
+- When memory runs out, the system now closes the app using it instead of
+  sound, the portals and D-Bus. On a 512 MB iPad 2 a heavy Firefox page
+  made it end those small services 39 times over while systemd restarted
+  them, freezing the tablet for over a minute until the session fell apart.
+  Takes effect after the next restart.
+
+- The Night tile in the control center works: night light warms the screen
+  through the display's gamma table, so nothing is drawn over it and
+  screenshots keep their colours. It needs a display driver with a gamma
+  table, such as the A7 iPads' new one; elsewhere the tile is greyed out and
+  Settings has no Night Light row.
+
+- The Focus switch in Settings follows Focus turned on or off in the control
+  center; it kept showing the old state.
+
+- New arm64 installations include the Intel cellular service. It stays
+  disabled until the owner configures and enables it.
+
+## [0.6.2] - 2026-12-14
+
+- The touch keyboard that Orchard's kernel package now starts on the console
+  of every system (orchard 0.4.3) never runs under Omarchy A: the desktop
+  keeps the screen and its own keyboard, as before.
+
+## [0.6.1] - 2026-12-14
+
+- Packages from the Orchard repositories are checked against their
+  signatures now. The update that brings this version installs the
+  repositories' key (`orchard-keyring`) and moves `[orchard]` and
+  `[orchard-edge]` in `/etc/pacman.conf` to their signed copies; nothing to
+  do by hand. A tablet that skipped updates moves on the update it runs
+  next.
+
+- Swiping in from the left screen edge goes back, from the right edge
+  forward, in browsers and other apps (packages#88).
+
+- The screen scale is orchard's as it gives it, whole or not: the iPhone
+  Plus models start at the 2.5 that orchard's screen data now carries for
+  them, instead of a rounding of their own in Omarchy A.
+
+- Every iPad, iPhone and iPod touch that orchard's screen data describes
+  starts at the scale iOS gives its screen, including models that Omarchy A's
+  own list of panels missed. The scale now comes from Apple's data in
+  orchard (`/usr/lib/orchard/screens.json`); the list is gone. The iPhone
+  Plus models stay at 2.5, the nearest clean scale under their real 2.61.
+
+- A shell that lost its GPU (after another app hung the GPU and its reset
+  took the shell's work with it) is started again within seconds, instead
+  of leaving the tablet without bar, Home and lock screen.
+
+## [0.6.0] - 2026-12-14
+
+- On the 2020 iPad Pros (A12Z), video plays with hardware decoding
+  (H.264, HEVC and VP9, so YouTube in Firefox can send VP9 there too), and
+  the five built-in microphones are one "Internal Microphone" input. Based
+  on Paul Praschl's A12Z port (linux#446, packages#102).
+
+- A tablet whose shell broke (hung, or its graphics lost after another app
+  hung the GPU) no longer stays black and unwakeable after locking: when
+  the shell has not taken the lock within 10 seconds, the desktop session
+  starts again by itself, locked, and the screen lights as usual.
+
+- Settings → Power has a Battery section: stop charging at 80 %, top up to
+  100 % once, or run from the power adapter without charging (orchard#830).
+
+- Settings → Wi-Fi can join hidden networks (Other…), and marks WPA3-only
+  networks the Wi-Fi chip can't join (olekkut, omarchy-a#468).
+
+- Pairing a Bluetooth phone with many profiles (an iPhone, say) no longer
+  ends with "Bond saved, but the connection did not finish" when it did
+  connect: the pairing waits long enough for the phone's services (tlconde,
+  omarchy-a#456).
+
+- Every release and dev build carries a 32-bit Omarchy A system for the
+  A5 and A6 iPads and iPhones beside the 64-bit one, so the installer no
+  longer stops on them with "this release has no system for the 32-bit
+  boards" (omarchy-a#461).
+
+- The on-screen keyboard shows and hides at once again on slower boards
+  such as the iPad 2, instead of hanging until the next screen event
+  (tlconde, omarchy-a#462).
+
+- Video plays with hardware HEVC decoding on the iPhone 8, 8 Plus and X
+  (BLTs-Ice, linux#430).
+
+- Auto-brightness on the iPad 2 (Wi-Fi, K93) never turns the screen
+  darker than the panel's 3 % floor from Apple's device tree (tlconde,
+  omarchy-a#463).
+
+- Installed systems trim their storage weekly, so A7/A8 iPads no longer
+  stall for minutes on the first write after boot (cDurham, linux#437).
+
+- The text fields on Today (an agent's name, a sign-in code) take the
+  keyboard, and a double Home press opens the overview also when the
+  second press reaches the shell late (tlconde, omarchy-a#464).
+
 - Moving the kernel's work to the big cores, and keeping the shell in RAM
   on boards under 1.5 GiB, now actually run: their programs were installed
   without the execute bit (omarchy-a#452).
+
+- SSH answers right after boot, and the USB network comes back after the
+  cable is unplugged and plugged in again (olekkut, omarchy-a#469).
 
 - Settings has a Power page: pick Power saver, Balanced or Performance
   with a preview, and change a profile's settings one by one (CPU and GPU

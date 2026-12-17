@@ -36,7 +36,8 @@ orchard `docs/bring-up/suspend.md`); this model decides when.
     only to the lock screen). Until then the screen stays dark and a press
     lights nothing; it is kept, and the lock screen lights once the lock holds.
     A hung or starting shell means a dark tablet that takes no input, never an
-    unlocked one. The idle lock is the daemon's own timer too.
+    unlocked one; a broken one gets a new desktop session, which starts
+    locked (below). The idle lock is the daemon's own timer too.
 11. An empty battery puts the tablet to sleep and keeps it there: never a
     power-off, which would start iOS on the next boot. UPower suspends at
     its 2 % level (`/etc/UPower/UPower.conf.d/60-omarchy-a.conf`); while the
@@ -92,7 +93,9 @@ measured as 3.36 s); the key timestamps can. It:
   starting shell shows no OSD but cannot delay the change. labwc binds the
   keys to nothing (`/usr/bin/true`, `allowWhenLocked`), so the focused app and
   the lock screen do not get them. The side ring/silent switch, also
-  `KEY_MUTE`, is `omarchy-mute-switch`'s (`docs/tablet-sensors.md`);
+  `KEY_MUTE`, is `omarchy-mute-switch`'s (`docs/tablet-sensors.md`): it holds
+  the key down while on silent, so the Mute binding is `onRelease` (labwc
+  repeats a held binding, and would start `/usr/bin/true` at the repeat rate);
 - reads every input device that reports `SW_MACHINE_COVER` (the iPad
   Smart Cover; the kernel names two hall sensors, each its own device). The
   cover is closed while any sensor says so: closing it is a `lock`, opening
@@ -125,6 +128,11 @@ measured as 3.36 s); the key timestamps can. It:
   answers `ok`, the compositor has 8 s to confirm before it is asked again.
   There is no failed lock and no "Unable to lock": a shell that is hung,
   gone, or refuses (`missing-pam`) leaves the tablet dark with input blocked.
+  A dark tablet that never lights again looks dead, so a shell that has run
+  for a minute (its display socket's age) and has not taken the lock in 10 s,
+  or no shell after a minute, gets the desktop session started again as after
+  boot (`/run/greetd.run` removed, greetd restarted), at most once per 90 s:
+  the new session starts locked, its lock holds and the screen lights.
   The on-screen keyboard is hidden after the lock, not before it. No session
   (or greetd's fallback) has nothing to lock;
 - runs the idle timer: no input on any input device for the user's timeout

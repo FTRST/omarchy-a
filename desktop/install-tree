@@ -19,7 +19,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 project=$(dirname "$here")
 shell=$here/shell config=$here/configuration
 omarchy=$root/usr/share/omarchy
-for input in "$build/xr-hapticsd" "$build/wvkbd-mobintl" "$build/wtype" "$build/wtype.LICENSE" "$build/arch-ipad-auto-brightness" "$build/arch-ipad-rotate-output" "$build/omarchy-keyboard" "$build/omarchy-powerctl" "$build/omarchy-mute-switch" "$build/omarchy-powerd" "$build/omarchy-powerprofilesd" "$build/powerprofilesctl" "$build/omarchy-bluetooth-pair" "$build/omarchy-desktop-ready" "$build/omarchy-rotation-lock" "$build/omarchy-launcher-recent-files" "$build/omarchy-render-labwc-theme" "$build/omarchy-render-labwc-buttons" "$build/omarchy-shell-ipc" "$build/uwsm-app-fast" "$upstream/themes" "$upstream/bin" \
+for input in "$build/xr-hapticsd" "$build/wvkbd-mobintl" "$build/wtype" "$build/wtype.LICENSE" "$build/arch-ipad-auto-brightness" "$build/arch-ipad-rotate-output" "$build/omarchy-nightlight" "$build/omarchy-keyboard" "$build/omarchy-powerctl" "$build/omarchy-mute-switch" "$build/omarchy-powerd" "$build/omarchy-powerprofilesd" "$build/powerprofilesctl" "$build/omarchy-bluetooth-pair" "$build/omarchy-desktop-ready" "$build/omarchy-rotation-lock" "$build/omarchy-launcher-recent-files" "$build/omarchy-render-labwc-theme" "$build/omarchy-render-labwc-buttons" "$build/omarchy-shell-ipc" "$build/uwsm-app-fast" "$upstream/themes" "$upstream/bin" \
     "$upstream/themes/tokyo-night/colors.toml" "$upstream/icons/papercraft" "$upstream/applications/foot.desktop" "$upstream/default/hypr/toggles/bar-glassy.lua" \
     "$upstream/default/i18n/en/cli.json" "$upstream/install/helpers/as-root.sh" "$upstream/install/helpers/browser-policy.sh" \
     "$upstream/default/chromium/policies/omarchy.json" "$upstream/default/firefox/policies.json" "$upstream/config/chromium-flags.conf" \
@@ -142,6 +142,7 @@ put "$build/omarchy-mute-switch" "$root/usr/libexec/omarchy-mute-switch" 755
 put "$build/omarchy-powerctl" "$root/usr/libexec/omarchy-powerctl" 755
 put "$build/arch-ipad-rotate-output" "$root/usr/libexec/arch-ipad-rotate-output" 755
 put "$build/arch-ipad-auto-brightness" "$root/usr/libexec/arch-ipad-auto-brightness" 755
+put "$build/omarchy-nightlight" "$root/usr/libexec/omarchy-nightlight" 755
 put "$build/omarchy-desktop-ready" "$root/usr/libexec/omarchy-desktop-ready" 755
 put "$build/omarchy-rotation-lock" "$omarchy/bin/omarchy-rotation-lock" 755
 put "$build/omarchy-launcher-recent-files" "$omarchy/bin/omarchy-launcher-recent-files" 755
@@ -215,6 +216,7 @@ $config/scale-output usr/libexec/arch-ipad-scale-output 755
 $config/j120-speaker-map usr/libexec/omarchy-j120-speaker-map 755
 $config/j120-speakers.conf usr/share/omarchy/j120-speakers.conf 644
 $config/auto-brightness/iphone-5.conf usr/share/omarchy/auto-brightness/iphone-5.conf 644
+$config/auto-brightness/ipad-2.conf usr/share/omarchy/auto-brightness/ipad-2.conf 644
 $config/touch-output usr/libexec/arch-ipad-touch-output 755
 $config/login-session usr/libexec/arch-ipad-login-session 755
 $here/login/greetd-seatd.conf etc/systemd/system/greetd.service.d/seatd.conf 644
@@ -237,7 +239,7 @@ put "$xpi" "$root/usr/lib/firefox/distribution/extensions/@omafox.xpi"
   case $name in
     etc/os-release|etc/bluetooth/main.conf) put "$project/system/overlay/$name" "$overrides/$name" ;;
     etc/sudoers.d/*) put "$project/system/overlay/$name" "$root/$name" 440 ;;
-    usr/libexec/*|etc/NetworkManager/dispatcher.d/*|usr/share/libalpm/scripts/*|usr/lib/omarchy-a/package-install|usr/lib/omarchy-a/channel-repository|usr/lib/omarchy-a/channel-edge)
+    usr/libexec/*|etc/NetworkManager/dispatcher.d/*|usr/share/libalpm/scripts/*|usr/lib/omarchy-a/package-install|usr/lib/omarchy-a/channel-repository|usr/lib/omarchy-a/signed-repositories|usr/lib/omarchy-a/pacman-keyring|usr/lib/omarchy-a/channel-edge)
       put "$project/system/overlay/$name" "$root/$name" 755 ;;
     # Any other program keeps its execute bit: systemd skips a generator, and a unit's ExecStart= fails, without it.
     *) if [[ -x $project/system/overlay/$name ]]; then

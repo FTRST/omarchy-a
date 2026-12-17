@@ -84,6 +84,20 @@ enable_big_cores() {
   fi
 }
 
+# Tablets installed before the image enabled fstrim.timer never trim their
+# storage. Once (the stamp), so an owner who disables it keeps that choice.
+enable_fstrim() {
+  local stamp=/var/lib/omarchy-a/fstrim.enabled
+  [[ ! -e $stamp ]] || return 0
+  [[ -d /run/systemd/system && ! -L /run/systemd/system ]] || return 0
+  ! systemd-detect-virt --quiet --chroot 2>/dev/null || return 0
+  if systemctl enable --now fstrim.timer; then
+    { mkdir -p "${stamp%/*}" && : >"$stamp"; } 2>/dev/null || true
+  else
+    echo "omarchy-a: enable fstrim.timer by hand" >&2
+  fi
+}
+
 post_install() {
   # A tablet installed before this package had the desktop copied into the
   # tablet user's home, its commands linked from /usr/local/bin and its helpers
@@ -110,6 +124,8 @@ post_install() {
   enable_oomd
   enable_powerprofilesd
   enable_big_cores
+  enable_fstrim
+  sign_repositories
   move_to_edge
 }
 
@@ -157,6 +173,29 @@ move_to_edge() {
     echo "omarchy-a: run omarchy-channel-set edge by hand" >&2
 }
 
+# [orchard] and [orchard-edge] move to their signed copies (signed-repositories)
+# once pacman trusts every key orchard-keyring lists: omarchy-a depends on it,
+# so in the update that brings it its install script has already added the
+# key, just before this one runs. Until then the tablet stays on the unsigned
+# releases, which keep every package, and the next update tries again: never
+# a pacman.conf that asks for signatures pacman cannot check.
+sign_repositories() {
+  local conf=/etc/pacman.conf trusted=/usr/share/pacman/keyrings/orchard-trusted fingerprint new
+  [[ -f $conf ]] && grep -q '/OrchardLinux/packages/releases/download/repo-' "$conf" || return 0
+  [[ -s $trusted ]] || { echo "omarchy-a: orchard-keyring is not installed; [orchard] stays unsigned" >&2; return 0; }
+  # The check every pacman transaction of the desktop makes first (pacman-keyring ready).
+  fingerprint=$(/usr/lib/omarchy-a/pacman-keyring trusted) ||
+    { echo "omarchy-a: pacman does not trust the key $fingerprint yet; [orchard] stays unsigned" >&2; return 0; }
+  new=$(mktemp)
+  if /usr/lib/omarchy-a/signed-repositories "$conf" >"$new" && cat "$new" >"$conf"; then
+    # cat keeps the file's owner and mode.
+    echo "omarchy-a: [orchard] and [orchard-edge] are signed now: $conf lists their signed copies"
+  else
+    echo "omarchy-a: $conf still lists the unsigned [orchard]; the next update tries again" >&2
+  fi
+  rm -f "$new"
+}
+
 post_upgrade() {
   local old=${1:-}
   # The login screen is gone (the session starts locked): its copies of the
@@ -168,6 +207,8 @@ post_upgrade() {
   fi
   enable_powerprofilesd
   enable_big_cores
+  enable_fstrim
+  sign_repositories
   move_to_edge
 }
 
